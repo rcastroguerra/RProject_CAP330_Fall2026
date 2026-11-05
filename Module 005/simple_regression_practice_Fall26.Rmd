@@ -54,10 +54,6 @@ WORK INDEPENDENTLY!
 
 
 
-
-
-
-
 b) Use the predictor you chose in a) and do a scatter plot displaying the relationship between this predictor and the target. Interpret the plot.
 
 
@@ -73,6 +69,9 @@ geom_smooth(method= "lm", se = FALSE)
 
 
 
+```{r}
+credit_df |> filter(Balance == 0) |> nrow()
+```
 
 
 
@@ -88,6 +87,15 @@ WORK INDEPENDENTLY!
 
 
 
+```{r}
+reg_balance_rating <- lm(Balance ~ Rating, data = credit_df)
+
+summary(reg_balance_rating)
+```
+
+
+Predicted Balance = -390.85 + 2.57 * Rating.
+
 
 
 
@@ -96,11 +104,41 @@ WORK INDEPENDENTLY!
 
 d) Evaluate the magnitude of the prediction error of the equation obtained in c).
 
-Is the error magnitude low (satisfactory) or large (unsatisfactory)? Justify.
+Is the error magnitude small (satisfactory) or large (unsatisfactory)? Justify.
 
 
 WORK INDEPENDENTLY!
 
+
+
+```{r}
+summary(reg_balance_rating)$sigma
+```
+```{r}
+mean(credit_df$Balance)
+```
+
+
+```{r}
+(summary(reg_balance_rating)$sigma / mean(credit_df$Balance)) * 100
+```
+
+
+Since the CV of 44.63% is more than double the 20% threshold, the magnitude of the prediction error is large (unsatisfactory). The equation using Rating alone does not predict Balance accurately enough.
+
+```{r}
+credit_df |> summarise(mean(Balance))
+```
+
+
+```{r}
+credit_df |> summarise(mean(Balance)) |> pull()
+```
+
+
+```{r}
+(summary(reg_balance_rating)$sigma / credit_df |> summarise(mean(Balance)) |> pull() ) * 100
+```
 
 
 

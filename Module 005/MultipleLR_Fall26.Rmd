@@ -1,0 +1,286 @@
+---
+title: "Multiple LR Notebook"
+output:
+---
+
+
+```{r}
+
+library(tidyverse)
+
+```
+
+
+
+## Multiple LR with the Boston dataset
+
+DV: medv (median house value)
+
+IVs: 12 quantitative variables
+
+
+```{r}
+
+boston_df |> str()
+
+```
+
+
+
+
+Let's obtain the correlation coefficient between medv and each predictor:
+
+```{r}
+
+boston_df |> summarise( across(everything(), cor, y = medv) )
+
+```
+
+
+
+
+```{r}
+
+boston_df |> summarise(across(everything(), cor, y = medv)) |> unlist() |> abs() |> sort(decreasing = TRUE)
+
+```
+
+
+
+
+
+
+**Let's run a multiple linear regression with all 12 predictors**
+
+```{r}
+
+reg_medv_allpredictors <- lm (medv ~ ., data = boston_df)
+
+summary (reg_medv_allpredictors)
+
+```
+
+
+
+Partial t-test hypotheses:
+
+Ho: The predictor does NOT have a statistically significant contribution to the outcome in **the presence of all other predictors**.
+
+Ha: The predictor has a statistically significant contribution to the outcome in the presence of all other predictors.
+
+
+
+**Interpretation of results. The t values and their corresponding PV values**
+
+The first predictor shown in the results is crim (the crime rate in the neighborhood). The PV associated to the t value for crim is 0.000261, very small. We reject Ho, thus, we conclude that the relationship between crime rate and medv is statistically significant ... *However, these t tests are PARTIAL t tests !!!*
+
+
+*What is a partial t test?*
+
+In the case of crim, partial t test  means that adding the variable "crim" to *an equation that contains all other predictors* does some meaningful from a statistical point of view. 
+
+In more technical terms, adding "crim" to an equation that contains all other predictors reduces an amount of variability in "medv" that is statistically significant (= the amount of variability reduced by adding "crim" is not random, it is a real amount of variability consequence of the fact that crim and medv have a real relationship). 
+
+The PV for the partial t test for crim does NOT necessarily mean that crim is a good predictor by itself. It means that adding crim to an equation that already has all other predictors has a positive contribution from a statistical point of view.
+
+
+*The difference between a partial t test and a regular t test*
+
+Let's analyze the partial t test for age. The p value (0.786) is above 0.05. Thus, we can conclude that when all other predictors are considered part of the equation, adding age does NOT produce a statistically significant effect on medv.
+
+Interestingly, when we study age by itself, it has a significant effect on medv. See next:
+
+```{r}
+
+# Regression of medv VS age
+
+summary (lm(medv~age, data = boston_df))
+
+```
+
+
+
+
+
+
+
+**Now let's try several multiple linear regression solutions**
+
+
+Correlations between the predictors and the dependent variable, sorted by absolute value.
+
+```{r}
+
+boston_df |> summarise(across(everything(), cor, y = medv)) |> unlist() |> abs() |> sort(decreasing = TRUE)
+
+```
+
+
+Because "lstat" is the predictor with the highest absolute correlation with the DV, we can claim that it is the best single predictor to include in a regression equation. *Does adding a second predictor to the equation that includes "lstat" as a in single predictor improve the quality of the equation?* Since "rm" is the variable with the second highest correlation with medv, let's obtain the equation using "lstat" and "rm" and compare it to the equation that only includes "lstat".
+
+NOTE: Caveat... The best equation with two predictors is NOT always the one with the two predictors that have the highest correlation with the outcome.
+
+
+
+*Regression solution with "lstat" only*
+
+```{r}
+
+summary ( lm(medv ~ lstat, data = boston_df) )
+
+```
+
+
+
+
+
+*Regression solution with "lstat" and "rm"*
+
+```{r}
+
+summary ( lm(medv ~ lstat + rm , data = boston_df) )
+
+```
+
+
+
+
+Because these two equations have different number of predictors, *we should compare them using either Adjusted R Squared or RSE, but we should not use R Squared.*
+
+
+Comparison based on Adjusted R squared:
+
+```{r}
+
+# Adjusted R squared for the equation with lstat
+
+summary ( lm(medv ~ lstat, data = boston_df) )$adj.r.squared
+
+# Adjusted R squared for the equation with lstat and rm
+
+summary ( lm(medv ~ lstat + rm, data = boston_df) )$adj.r.squared
+
+```
+
+
+Since the adjusted R squared for the second equation is higher, we can conclude that the second equation offers us a statistically significant improvement over the first equation.
+
+
+NOTE: A statistically significant improvement IS NOT the same as a practically significant improvement.
+
+
+
+Comparison based on RSE:
+
+```{r}
+
+# RSE for the equation with lstat
+
+summary ( lm(medv ~ lstat, data = boston_df) )$sigma
+
+# RSE for the equation with lstat and rm
+
+summary ( lm(medv ~ lstat + rm, data = boston_df) )$sigma
+
+```
+
+
+Since the RSE for the second equation is lower, we can conclude that the second equation offers us a statistically significant improvement over the first equation.
+
+
+
+
+
+*Does adding a third predictor, let's say, "ptratio" to the equation that includes "lstat" and "rm" improve the quality of the equation?*
+
+*Regression solution with "lstat", "rm", and "ptratio"*
+
+
+Comparison based on Adjusted R squared:
+
+```{r}
+
+# Adjusted R squared for the equation with lstat and rm
+
+summary ( lm(medv ~ lstat + rm, data = boston_df) )$adj.r.squared
+
+# Adjusted R squared for the equation with lstat, rm, and ptratio
+
+summary ( lm(medv ~ lstat + rm + ptratio, data = boston_df) )$adj.r.squared
+
+```
+
+
+Since the adjusted R squared for the second equation is higher, we can conclude that the second equation offers us a statistically significant improvement over the first equation.
+
+
+
+
+Comparison based on RSE:
+
+```{r}
+
+# Adjusted R squared for the equation with lstat and rm
+
+summary ( lm(medv ~ lstat + rm, data = boston_df) )$sigma
+
+# Adjusted R squared for the equation with lstat, rm, ptratio
+
+summary ( lm(medv ~ lstat + rm + ptratio, data = boston_df) )$sigma
+
+```
+
+
+Since the RSE for the second equation is lower, we can conclude that the second equation offers us a statistically significant improvement over the first equation.
+
+
+
+
+
+
+**Analyze the residuals from the equation with "lstat", "rm", and "ptratio". Check assumptions 1, 3, and 4*
+
+
+To check assumptions 1 (linearity) and 4 (all residuals have equal variance) we do a graph to plot the residuals versus the predicted values of Y.
+
+```{r}
+
+reg_medv_three_pred <- lm(medv ~ lstat + rm + ptratio, data= boston_df)
+
+```
+
+
+
+```{r}
+
+plot(reg_medv_three_pred, which = 1)
+
+```
+
+
+
+I see some signs of non-linearity in the residuals. I can see the residuals following a parabolic shape (parabolic= parabola= non-linear). This means that a linear equation is not the best option. A non-linear equation should be better. In conclusion, assumption 1 is not satisfied.
+
+When assumption 1 is not satisfied, it is really hard to evaluate assumption 4 in that graph. So, NO need to assess assumption 4 in this case.
+
+
+To check assumption 3 (whether the residuals follow a normal distribution), we are going to conduct a hypothesis test: the Shapiro test to check for normality
+
+Ho: The residuals follow a Normal distribution
+Ha: The residuals do NOT follow a Normal distribution
+
+```{r}
+
+shapiro.test(residuals (reg_medv_three_pred))
+
+```
+
+
+
+PV < 2.2e-16, which is a lot smaller than alpha (0.05). Thus, we reject Ho and support Ha. The data is giving us evidence that the residuals do NOT follow a Normal distribution. Assumption 3 is not satisfied either!
+
+This usually happens. When assumption 1 (the linearity assumption) is not satisfied and a non-linear model is obviously better than a linear model, assumption 3 tends to be compromised too.
+
+
+
+
