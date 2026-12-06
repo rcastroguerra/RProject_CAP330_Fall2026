@@ -1,0 +1,238 @@
+---
+title: "Final Exam Fall 2026"
+output: 
+---
+
+
+**ENTER YOUR FULL NAME HERE**: 
+
+
+
+
+**Question 1** (15 points): 
+
+The US Golf Association wants to compare the mean distance traveled by four different brands of golf balls (brands A, B, C, and D). The following experiment is conducted: 10 balls of each brand are randomly selected. Each ball is struck by a robot, and the distance traveled in yards is recorded. 
+
+**Analyze the data using the relevant test** to help the US Golf Association reach a reasonable conclusion.
+
+
+The data to answer this question can be found on Canvas in the CSV file "Golf" (inside the Final Exam section). 
+
+Read this file as an R data frame using the import data set option from the *Environment tab*. Remember to *click the option "Strings as factors"*.
+
+
+
+**1 a)** Run an exploratory analysis relevant to this problem. The analysis must include computing summary stats and doing a plot. Also, and most importantly, interpret the results of the exploratory analysis.
+
+**Requirement**: You MUST do the exact same exploratory analysis we did in class. If you do something different (e.g., use different R functions, compute different summary stats, do different plots, etc than the ones we used in class), you will receive ZERO points for this part with the following comment: Intentionally failed to follow the instructions.
+
+
+**1 b)** Set up the hypotheses relevant to this problem.
+
+
+**1 c)** Run the relevant statistical test and **draw the appropriate conclusion**.
+
+
+**1 d)** Do a post-hoc analysis using either Bonferroni or Tukey (use ONLY ONE of them) and **discuss** which brands yield significantly different average distance traveled. 
+
+
+
+
+
+**Question 2** (10 points):  
+
+One professor teaches the same course using three different learning modalities: on-campus, MDC-live, and fully virtual. 
+
+She wants to compare the grades (i.e., grade letters: "A", "B", "C", "D", "F") across these classes **to see if the learning modality influences the students' performance**. She collected the following data:
+
+Run the following code chunk to see the table with the data that the professor collected:
+
+```{r}
+
+matrix_modality_grades <- matrix(c(12, 45, 49, 6, 16, 10, 32, 43, 18, 10, 15, 19, 32, 20, 13), nrow= 3, byrow=T, dimnames= list( c("Fully-virtual", "MDC-Live", "On-campus"),  c("A", "B", "C", "D", "F") ) )
+
+matrix_modality_grades
+
+```
+
+This table shows the count (how many) students achieved each grade letter for the different teaching modalities.
+
+
+
+**Run the appropriate test to help the professor make a conclusion about her question.** 
+
+Running the test involves three steps:
+
+Step 1: Set up the hypotheses.
+
+Step 2: Run the relevant stat test and conclude.
+
+Step 3: If needed, identify which modality–grade combinations show the strongest association (top three strongest associations).
+
+
+
+
+
+**Question 3** (10 points):  
+
+A meteorologist wants to compare the average maximum temperature in Summer between Des Moines and Spokane, both cities in Washington State. The meteorologist suspects that, on average, Des Moines is hotter than Spokane.
+
+The meteorologist collected the following data (run the following code chunk to create vectors with the maximum temperature values for 10 days in each city):
+
+```{r}
+
+des_moines_temp <- c(86, 91, 94, 89, 89, 96, 91, 92, 90, 95)
+
+spokane_temp <- c(88, 82, 91, 87, 89, 91, 90, 91, 92, 93)
+
+```
+
+
+Assume that the temperature data follow a Normal distribution.
+
+
+
+**3 a)** Set up the appropriate hypotheses that the meteorologist should put forward to conduct this study.
+
+**3 b)** Run the appropriate test to help the meteorologist find out if her suspicion is supported by the data. Make the appropriate conclusion and justify.
+
+
+
+
+
+
+**Question 4** (20 points):  
+
+Engineers believe that the level of impurity existing in a chemical product is affected by the temperature and the pressure present when the product is being produced. 
+
+To find out if the data support their belief, they collected data for the level of impurity observed at each combination of temperature and pressure. The data for this question can be found in the data frame **"impurity_anova_df"**, which will be created **once you run the following code chunk:***
+
+
+```{r}
+
+temp_aov_impurity <- rep (c ("100", "125"), each= 20)
+
+press_aov_impurity <- rep (c ("25", "30", "35", "40"), each= 5, times=2)
+
+impurity_level_aov <- c (5, 4, 4, 3, 6, 9, 8, 8, 6, 8, 10, 10, 12, 9, 8, 9, 8, 8, 9, 10, 4, 3, 4,5,4,11, 10, 12, 13, 13, 12, 14, 11, 6, 7, 9, 11, 12, 16, 12)
+
+impurity_anova_df <- data.frame (temp_aov_impurity, press_aov_impurity, impurity_level_aov, stringsAsFactors = TRUE)
+
+```
+
+
+
+
+**4 a)** Identify:
+
+The outcome variable
+The factors
+The levels of each factor
+Also, determine how many treatments there are in this problem.
+
+
+
+**4 b)** Obtain the interaction plot for this exercise.
+
+**Explain WHY this plot clearly shows the presence of interaction in this problem** 
+
+**Note:** Stating that “the interaction is evident because the lines are not parallel” (or something similar) does NOT count as a valid explanation. I won't accept simplistic explanations. You need to provide an explanation similar to the ones we discussed in class.
+
+
+
+**4 c)** Run an ANOVA test and find something from its output that confirms your explanation in 4b). 
+
+In other words, find something from the ANOVA output that **confirms that there is a statistically significant interaction** in this problem. 
+
+**Note**: Use the ANOVA output to confirm whether an interaction effect is present. **RESTRICT YOUR ANSWER TO THE INTERACTION EFFECT ONLY**. Any extra discussion will be marked as incorrect.
+
+
+
+
+
+
+**Question 5** (15 points):  
+
+The data frame you are going to use to answer *questions from 5 to 8* is called “Auto”. It contains data about gas mileage, horsepower, and other information for 392 vehicles. This data frame is part of the ISLR package. 
+
+Install the ISLR package by running the following code cell:
+
+```{r}
+
+install.packages("ISLR")
+
+```
+
+
+After you install the ISLR package, *load it*.
+
+
+After you do so, get familiar with the Auto data frame by running the following code chunk:
+
+```{r}
+
+Auto |> str()
+
+```
+
+
+
+Conduct a regression analysis using the variable called “mpg” (miles per gallon) as the dependent variable and the variable called “horsepower” as the predictor variable. 
+
+
+**Evaluate BOTH the statistical and the practical significance of the equation**. To assess the practical significance you **MUST use the RSE** (only the RSE, NOT both RSE and R squared!!!)
+
+
+
+
+**Question 6** (8 points):
+
+With reference to the regression you did in *question 5*, do a plot of the residuals versus the predicted values (i.e., residuals in the Y axis and the predicted values on X). What does the pattern that you observe tell you about the validity of **assumption 1**? **EXPLAIN**
+
+**Note**: I am asking you about assumption 1 only! Extra unnecessary discussions will be penalized.
+
+
+
+
+**Question 7** (15 points):  
+
+Run the following code cell to obtain the correlation coefficient between "mpg" and four of the available predictors in the Auto data set:
+
+```{r}
+
+Auto |>  summarise(across(c(cylinders, displacement, weight, acceleration), cor, y = mpg)) |>  unlist()
+
+```
+
+
+
+
+Among these predictors, select the one with the weakest correlation with "mpg".
+
+Does the regression equation you obtained in *question 5* improve by adding this predictor as a second predictor? 
+
+Answer this question using Adjusted R Squared. 
+
+**Justify and show your work**
+
+
+
+
+
+
+**Question 8** (7 points):  
+
+Run a regression analysis to predict "mpg" that includes all the other columns as predictors with the exception of "origin" and "name". **Write the equation including ONLY the predictors with significant partial t-tests.**
+
+
+
+
+
+
+
+
+
+
+
+
+
