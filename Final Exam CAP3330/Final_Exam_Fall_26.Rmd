@@ -3,8 +3,13 @@ title: "Final Exam Fall 2026"
 output: 
 ---
 
+```{r}
+library(tidyverse)
 
-**ENTER YOUR FULL NAME HERE**: 
+```
+
+
+**Raydel Castro Guerra**: 
 
 
 
@@ -21,19 +26,159 @@ The data to answer this question can be found on Canvas in the CSV file "Golf" (
 Read this file as an R data frame using the import data set option from the *Environment tab*. Remember to *click the option "Strings as factors"*.
 
 
+```{r}
+golf_df <- read.csv("C:/Users/acast/OneDrive/Documents/R Studio MDC/RProject_CAP330_Fall2026/Final Exam CAP3330/Golf.csv", stringsAsFactors = TRUE)
+
+golf_df |> str()
+```
+
+
 
 **1 a)** Run an exploratory analysis relevant to this problem. The analysis must include computing summary stats and doing a plot. Also, and most importantly, interpret the results of the exploratory analysis.
 
 **Requirement**: You MUST do the exact same exploratory analysis we did in class. If you do something different (e.g., use different R functions, compute different summary stats, do different plots, etc than the ones we used in class), you will receive ZERO points for this part with the following comment: Intentionally failed to follow the instructions.
 
+EXPLORATORY ANALYSIS
+
+Let's get some exploratory statistics: The mean, median, and standard deviation of distance traveled for each golf ball brand. Round these numbers to 1 decimal place. Show the brands with the longest average distance first.
+
+```{r}
+golf_df |>
+
+ group_by(golf_brand) |>
+
+ summarise(
+
+ mean_distance = round(mean(distance), 1),
+
+ median_distance = round(median(distance), 1),
+
+ sd_distance = round(sd(distance), 1)
+
+ ) |>
+
+ arrange(desc(mean_distance))
+```
+Let's do a dot plot of distance traveled by golf ball brand.
+
+```{r}
+golf_df |>
+
+ ggplot(aes(x = golf_brand, y = distance)) +
+
+ geom_dotplot(
+
+ binaxis = "y",
+
+ stackdir = "center"
+
+ ) +
+
+ labs(
+
+ x = "Golf Ball Brand",
+
+ y = "Distance Traveled (yards)"
+
+ )
+```
+
+**Conclusion from the exploratory analysis**
+
+The results from the exploratory analysis seem to suggest that the mean distance traveled is not the same across all golf ball brands because the sample means are different.
+
+According to the summary statistics, Brand D has the highest average distance traveled (265.4 yards), whereas Brand B has the lowest average distance traveled (260.0 yards). Brands C and A have intermediate average distances of 263.0 yards and 261.6 yards, respectively.
+
+The dot plot confirms these differences. The observations for Brand D tend to be concentrated at higher distance values, whereas the observations for Brand B tend to be concentrated at lower distance values. Brands A and C fall between these two extremes.
+
+The standard deviations are relatively small for all four brands (ranging from approximately 2.5 to 4.3 yards), indicating that the distances traveled by the balls within each brand are fairly consistent.
+
+Overall, the summary statistics and the dot plot suggest that golf ball brand may be related to the average distance traveled because the sample means are noticeably different.
+
+However, we cannot rule out that the observed differences among the sample means are simply due to sampling variability. Therefore, in order to find stronger evidence that the observed differences are real, we will run an ANOVA test to assess the statistical significance of the exploratory results.
+
+
 
 **1 b)** Set up the hypotheses relevant to this problem.
 
+STATISTICAL ASSESSMENT ANALYSIS
+
+Null Hypothesis (Ho)
+
+    All four golf ball brands yield the same mean distance traveled.
+    
+    Golf ball brand is NOT related to distance traveled.
+
+Alternative Hypothesis (Ha)
+
+    At least two golf ball brands yield different mean distances traveled.
+    
+    Golf ball brand is related to distance traveled.
 
 **1 c)** Run the relevant statistical test and **draw the appropriate conclusion**.
 
+```{r}
+anova_golf <- aov(
+ distance ~ golf_brand,
+ data = golf_df
+)
+
+summary(anova_golf)
+```
+*Decision*
+
+The p-value for golf ball brand is 0.0294, which is less than alpha (0.05). Therefore, the data is giving us evidence to reject Ho and support Ha.
+
+*Conclusion*
+
+The difference between at least two of the sample mean distances that we obtained earlier is statistically significant.
+
+Therefore, we have evidence to conclude that at least two golf ball brands yield different mean distances traveled.
+
+This in turn means that golf ball brand is related to distance traveled.
+
 
 **1 d)** Do a post-hoc analysis using either Bonferroni or Tukey (use ONLY ONE of them) and **discuss** which brands yield significantly different average distance traveled. 
+
+```{r}
+golf_df |>
+
+ group_by(golf_brand) |>
+
+ summarise(
+  mean_distance = round(mean(distance), 1)
+ ) |>
+
+ arrange(desc(mean_distance))
+```
+```{r}
+TukeyHSD(anova_golf)
+```
+
+*Interpretation*
+
+The only p-value less than alpha (0.05) is the one corresponding to the comparison between Brand D and Brand B (p-value = 0.0257).
+
+Therefore, according to Tukey's method, the only statistically significant difference is between the mean distances traveled by Brand D and Brand B.
+
+All the other pairwise comparisons have p-values greater than alpha (0.05). Therefore, they are not statistically significant.
+
+*Conclusion*
+
+According to Tukey's method, the only two golf ball brands with statistically different average distances traveled are Brand D and Brand B.
+
+Looking at the sample means:
+
+- Brand D: 264.6 yards
+- Brand C: 263.3 yards
+- Brand A: 261.6 yards
+- Brand B: 260.0 yards
+
+Brand D produces the highest average distance traveled, while Brand B produces the lowest average distance traveled. The Tukey test indicates that the difference between these two brands is statistically significant at α = 0.05.
+
+
+The remaining pairwise differences are not statistically significant.
+
 
 
 
@@ -61,15 +206,84 @@ This table shows the count (how many) students achieved each grade letter for th
 
 **Run the appropriate test to help the professor make a conclusion about her question.** 
 
+    The appropriate test for this problem is a Chi-Square Test of Independence because we are studying the relationship between two categorical variables:
+    
+    - Learning Modality
+    - Grade Letter
+
 Running the test involves three steps:
 
 Step 1: Set up the hypotheses.
 
+- Null Hypothesis (Ho)
+
+    Learning modality and grade letter are independent.
+    
+    The distribution of grades is the same across the three learning modalities.
+    
+    Learning modality is NOT related to student performance.
+
+- Alternative Hypothesis (Ha)
+
+    Learning modality and grade letter are associated.
+    
+    The distribution of grades differs across the three learning modalities.
+    
+    Learning modality is related to student performance.
+
 Step 2: Run the relevant stat test and conclude.
+
+```{r}
+chi_modality <- chisq.test(matrix_modality_grades)
+
+chi_modality
+```
+*Decision*
+
+    The p-value is 0.008177, which is less than alpha (0.05). Therefore, the data is giving us evidence to reject Ho and support Ha.
+
+*Conclusion*
+
+    The data provide evidence that learning modality and grade letter are associated.
+    
+    Therefore, we have evidence to conclude that the distribution of grades differs across the three learning modalities.
+    
+    This in turn means that learning modality is related to student performance.
+
+
 
 Step 3: If needed, identify which modality–grade combinations show the strongest association (top three strongest associations).
 
+    To identify the modality-grade combinations that contribute the most to the Chi-Square statistic, we obtain the Pearson residuals.
 
+```{r}
+chi_modality$residuals
+```
+*Interpretation*
+
+    The modality-grade combinations with the largest absolute Pearson residuals show the strongest evidence of association because they contribute the most to the overall Chi-Square statistic.
+    
+    The three strongest associations are:
+    
+        - Fully-virtual and grade D (Pearson residual = -2.596)
+        - On-campus and grade D (Pearson residual = 2.008)
+        - On-campus and grade B (Pearson residual = -1.693)
+    
+    For the combination Fully-virtual and grade D, fewer students than expected received a D grade.
+    
+    For the combination On-campus and grade D, more students than expected received a D grade.
+    
+    For the combination On-campus and grade B, fewer students than expected received a B grade.
+
+*Conclusion*
+
+    The strongest evidence of association between learning modality and grade distribution comes from the combinations:
+    
+        - Fully-virtual and grade D
+        - On-campus and grade D
+        - On-campus and grade B
+    
+    These modality-grade combinations contribute the most to the statistically significant relationship detected by the Chi-Square Test of Independence.
 
 
 
@@ -94,11 +308,63 @@ Assume that the temperature data follow a Normal distribution.
 
 **3 a)** Set up the appropriate hypotheses that the meteorologist should put forward to conduct this study.
 
+    - Null Hypothesis (Ho)
+    
+        The average maximum temperature in Des Moines is less than or equal to the average maximum temperature in Spokane.
+    
+        The data do NOT support the suspicion that Des Moines is hotter than Spokane.
+    
+    - Alternative Hypothesis (Ha)
+    
+        The average maximum temperature in Des Moines is greater than the average maximum temperature in Spokane.
+    
+        The data support the suspicion that Des Moines is hotter than Spokane.
+
+
+
 **3 b)** Run the appropriate test to help the meteorologist find out if her suspicion is supported by the data. Make the appropriate conclusion and justify.
 
 
+    Since we are comparing the means of two independent groups and the temperature data are assumed to follow a Normal distribution, we will use a two-sample t-test.
+    
+    First, let's assess whether the population variances can be assumed equal.
+
+*F-Test for Equality of Variances*
+
+```{r}
+var.test(
+ des_moines_temp,
+ spokane_temp
+)
+```
+*Decision*
+
+    The p-value is 0.9161, which is greater than alpha (0.05). Therefore, the data is not giving us enough evidence to conclude that the population variances are different.
+    
+    We will proceed assuming equal variances.
+    
+*Two-Sample t-Test*
+
+```{r}
+t.test(
+ des_moines_temp,
+ spokane_temp,
+ alternative = "greater",
+ var.equal = TRUE
+)
+```
+*Decision*
+
+    The p-value is 0.09461, which is greater than alpha (0.05). Therefore, we do not reject Ho.
 
 
+*Conclusion*
+
+    Although the sample mean temperature for Des Moines (91.3°F) is higher than the sample mean temperature for Spokane (89.4°F), the difference is not statistically significant at the 0.05 significance level.
+    
+    Therefore, we do not have sufficient evidence to conclude that the average maximum temperature in Des Moines is greater than the average maximum temperature in Spokane.
+    
+    This in turn means that the data do NOT support the meteorologist's suspicion that, on average, Des Moines is hotter than Spokane.
 
 
 **Question 4** (20 points):  
@@ -126,11 +392,43 @@ impurity_anova_df <- data.frame (temp_aov_impurity, press_aov_impurity, impurity
 **4 a)** Identify:
 
 The outcome variable
+
+    Impurity Level
+    
+    The outcome (dependent) variable is the level of impurity observed in the chemical product.
+
 The factors
+
+    Factor A: Temperature
+    
+    Factor B: Pressure
+
 The levels of each factor
+
+    - Factor A: Temperature
+    
+        - It has two levels:
+        
+            - 100
+            - 125
+
+    - Factor B: Pressure
+    
+        - It has four levels:
+        
+            - 25
+            - 30
+            - 35
+            - 40
+
+
 Also, determine how many treatments there are in this problem.
 
-
+    The number of treatments is equal to the number of possible combinations between the levels of the two factors.
+    
+$$
+2 \times 4 = 8
+$$
 
 **4 b)** Obtain the interaction plot for this exercise.
 
@@ -138,6 +436,25 @@ Also, determine how many treatments there are in this problem.
 
 **Note:** Stating that “the interaction is evident because the lines are not parallel” (or something similar) does NOT count as a valid explanation. I won't accept simplistic explanations. You need to provide an explanation similar to the ones we discussed in class.
 
+```{r}
+interaction.plot(
+ impurity_anova_df$temp_aov_impurity,
+ impurity_anova_df$press_aov_impurity,
+ impurity_anova_df$impurity_level_aov,
+ xlab = "Temperature",
+ trace.label = "Pressure",
+ ylab = "Impurity Level"
+)
+```
+
+    The effect of temperature on impurity level depends on the pressure level.
+    
+    For example, when the pressure is 25, increasing the temperature from 100 to 125 slightly decreases the impurity level. However, when the pressure is 30 or 35, increasing the temperature from 100 to 125 produces a substantial increase in the impurity level.
+    
+    Similarly, the effect of pressure on impurity level depends on the temperature used. At a temperature of 100, increasing the pressure tends to increase impurity level gradually. At a temperature of 125, the pattern is different because some pressure levels produce much larger increases in impurity level than others.
+    
+    Therefore, the effect of temperature on impurity level depends on the pressure level, and the effect of pressure on impurity level depends on the temperature level. This indicates the presence of an interaction effect between temperature and pressure.
+    
 
 
 **4 c)** Run an ANOVA test and find something from its output that confirms your explanation in 4b). 
@@ -146,8 +463,23 @@ In other words, find something from the ANOVA output that **confirms that there 
 
 **Note**: Use the ANOVA output to confirm whether an interaction effect is present. **RESTRICT YOUR ANSWER TO THE INTERACTION EFFECT ONLY**. Any extra discussion will be marked as incorrect.
 
+```{r}
+twoway_impurity <- aov(
+ impurity_level_aov ~
+ temp_aov_impurity * press_aov_impurity,
+ data = impurity_anova_df
+)
 
+summary(twoway_impurity)
+```
 
+*Interaction Effect*
+
+    The p-value for the interaction effect between temperature and pressure is 0.02167.
+    
+    Since the p-value is less than alpha (0.05), we reject Ho and support Ha.
+    
+    Therefore, the ANOVA output confirms that there is a statistically significant interaction between temperature and pressure.
 
 
 
@@ -159,7 +491,11 @@ Install the ISLR package by running the following code cell:
 
 ```{r}
 
-install.packages("ISLR")
+#install.packages("ISLR")
+
+```
+```{r}
+library(ISLR)
 
 ```
 
