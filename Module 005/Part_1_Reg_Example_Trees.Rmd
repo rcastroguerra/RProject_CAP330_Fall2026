@@ -1,0 +1,175 @@
+---
+title: "Regression_Example_Trees"
+---
+
+
+A forestry researcher wants to predict the volume of timber in a black cherry tree using measurements that are easier to collect. Use R’s built-in trees dataset, which contains measurements for 31 trees:
+
+- Volume: timber volume in cubic feet.
+- Girth: trunk diameter in inches.
+- Height: tree height in feet.
+
+
+Read the built in data set into a customary data frame:
+
+```{r}
+
+trees_df <- trees
+
+```
+
+
+
+Use trees_df to answer the questions.
+
+
+
+a) If base on the correlation coefficient you could use only one predictor to predict Volume, would you choose Girth or Height? Explain why your selected variable is the stronger candidate for a simple linear regression model.
+
+
+WORK INDEPENDENTLY
+
+```{r}
+library(tidyverse)
+```
+
+```{r}
+trees_df |> str()
+
+```
+
+```{r}
+# Calculate correlations with Volume
+trees_df |> summarise(across(- c(3), cor, y = Volume))
+```
+
+
+b) Create a scatterplot with Girth on the horizontal axis and Volume on the vertical axis. Add a linear regression line. Describe the direction and shape of the relationship. Does a straight line appear reasonable? Identify any signs of curvature.
+
+WORK INDEPENDENTLY
+
+```{r}
+trees_df |> ggplot(aes(x = Girth, y = Volume)) + geom_point() + geom_smooth(method = "lm", se = FALSE) + 
+  labs( x = "Trunk diameter (inches)", y = "Timber volume (cubic feet)")
+```
+
+```{r}
+trees_df |> ggplot(aes(x = Girth, y = Volume)) + geom_point() + geom_smooth(method = "lm", se = FALSE, formula = y ~ x) + 
+  labs( x = "Trunk diameter (inches)", y = "Timber volume (cubic feet)")
+```
+
+```{r}
+trees_df |> 
+  ggplot(aes(x = Girth, y = Volume)) + 
+  geom_point() + 
+  geom_smooth(method = "loess", se = FALSE,span = 1, formula = y ~ x) + 
+  labs(x = "Trunk diameter (inches)", y = "Timber volume (cubic feet)")
+```
+
+c) Fit a simple linear regression predicting Volume from Girth. Then plot the residuals against the predicted values. Is the nonlinearity more or less obvious in this plot than in the original scatterplot? 
+
+Note: We are examining residuals early to demonstrate how a residual plot can reveal curvature more clearly than the original scatterplot. In a regression analysis, residual analysis is typically done after we fit the model and evaluate its quality.
+
+
+WORK INDEPENDENTLY
+
+
+```{r}
+# fit the regression and store the result
+reg_volume_girth <- lm(Volume ~ Girth, data = trees_df)
+```
+
+
+```{r}
+# Plot residuals against predicted values
+plot(reg_volume_girth, which = 1)
+```
+
+
+
+```{r}
+plot(predict(reg_volume_girth), residuals(reg_volume_girth), abline (h=0))
+```
+
+
+
+d) Obtain the regression summary and write the estimated equation, rounding the coefficients to two decimal places. Evaluate its statistical and practical significance.
+
+
+WORK INDEPENDENTLY
+
+
+
+```{r}
+summary(reg_volume_girth)
+```
+
+
+Predicted Volume = -36.94 + 5.07*(Girth)
+
+
+
+
+```{r}
+# Coeff of variation: RSE as a percentage of the mean Volume
+100 * summary(reg_volume_girth)$sigma / mean(trees_df$Volume)
+```
+
+e) Does adding Height as a second predictor improve the equation that uses only Girth? Compare the residual standard errors (RSE) of the two models and justify your decision.
+
+WORK INDEPENDENTLY
+
+
+```{r}
+# Fit the model with both predictors
+reg_volume_girth_height <- lm(Volume ~ Girth + Height, data = trees_df)
+```
+
+
+```{r}
+# Compare RSEs
+summary(reg_volume_girth)$sigma
+summary(reg_volume_girth_height)$sigma
+```
+f) Run the following TWO code cells:
+
+
+```{r}
+
+reg_volume_girth_squared <- lm( Volume ~ Girth + I(Girth^2), data = trees_df)
+
+summary(reg_volume_girth_squared)
+
+```
+
+
+```{r}
+
+# Plot residuals against predicted values for the previous model
+
+plot(reg_volume_girth_squared, which = 1)
+
+```
+
+
+
+What is this code doing?
+
+Does this residual plot show a different pattern compared with the residual plot from part (c)? In particular, is the curvature less apparent? Explain.
+
+
+Is this model better (practically) than the two models you obtained before? Use RSE.
+
+
+```{r}
+# Compare RSEs
+
+summary(reg_volume_girth)$sigma
+
+summary(reg_volume_girth_height)$sigma
+
+summary(reg_volume_girth_squared)$sigma
+```
+
+
+

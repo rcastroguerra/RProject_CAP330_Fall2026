@@ -1,0 +1,355 @@
+---
+title: "Assignment_4_raydel"
+author: "Raydel Castro Guerra"
+output: html_document
+---
+
+```{r, include = FALSE}
+library(tidyverse)
+```
+
+
+# CAP 3330. Fall 2026
+# Assignment 4 (100 points)
+
+Create an R notebook and include all the code and interpretations/explanations needed to answer the questions below.
+
+---
+
+## Question 1 (60 points)
+
+The dataset you are going to use for this question is called cars. This dataset is built-in in R; therefore, all you have to do to use it is to call its name. Get familiar with this dataset by running the following two statements in R (run them in different code chunks):
+
+```r
+?cars
+```
+
+```{r}
+str(cars)
+```
+The `cars` dataset contains 50 observations and two variables:
+
+- `speed`: the speed of the car (mph) — this is the response (**dependent**) variable we want to predict.
+- `dist`: the stopping distance (ft) — this is the predictor (**independent**) variable.
+
+Since the police department can easily measure the stopping distance but wants to know the speed, we will use `dist` as the predictor (X) and `speed` as the response (Y).
+
+
+You have been hired as a data analyst by the police department in your city. They ask you to run a regression analysis that allows them to predict the speed at which a car was driving based on its stopping distance. The police department states that it is easy for them to measure the stopping distance. The police department states that it is easy for them to figure out the speed at which they were traveling. Therefore, they want your help to find an equation that allows them to predict speed based on distance.
+
+### 1 a)
+Compute the correlation coefficient between the dependent variable and the predictor and discuss its sign and value (i.e. What information do the coefficient sign and value give you?)
+
+```{r}
+cars |> summarise(r = cor(dist, speed))
+```
+
+**Answer:** 
+
+The correlation coefficient between speed and stopping distance is **r = 0.8069**. The **positive sign** indicates that the relationship between the two variables is **positive**: as the stopping distance increases, the speed of the car also tends to increase. The **value** of 0.8069 is close to 1, which indicates a **strong positive linear relationship** between speed and stopping distance. In other words, stopping distance is a good linear predictor of speed: cars that take longer to stop tend to have been traveling at higher speeds.
+
+
+### 1 b)
+Obtain the scatterplot between the dependent variable and the predictor and discuss it. Does it confirm the results you obtained for the correlation coefficient? Does it give you any extra information?
+
+```{r}
+cars |>
+  ggplot(aes(x = dist, y = speed)) +
+  geom_point(color = "steelblue", size = 2) +
+  geom_smooth(method = "lm", se = FALSE, color = "firebrick", formula = y ~ x) +
+  labs(
+    title = "Speed vs. stopping distance",
+    x = "Stopping distance (ft)",
+    y = "Speed (mph)"
+  ) +
+  theme_minimal()
+```
+
+**Answer:** 
+
+The plot shows a **positive** (upward) and **fairly linear** relationship: as the stopping distance increases, the speed also increases. This confirms the correlation coefficient obtained in 1a) (positive sign, strong magnitude). The extra information the plot gives is that the points are **not perfectly aligned**: there is noticeable vertical scatter around the line, and the dispersion seems to grow slightly at the largest distances (more variability in speed among cars with long stopping distances). No strong curvature is apparent, so a straight line looks like a reasonable summary.
+
+
+
+### 1 c)
+Obtain the linear regression equation between the dependent variable and the predictor and discuss its statistical significance (ONLY statistical significance !!!).
+
+```{r}
+reg_speed_dist <- lm(speed ~ dist, data = cars)
+summary(reg_speed_dist)
+```
+
+**Estimated equation:**
+
+> **Predicted speed = 8.2839 + 0.1656 × (stopping distance)**
+
+**Answer:** 
+
+To assess the statistical significance of the equation, we look at the hypothesis test for the slope of `dist`:
+
+- **H₀:** The slope of the estimated equation is **not** statistically different from zero; thus, there is **no linear relationship** between `dist` and `speed`.
+- **H₁:** The slope of the estimated equation **is** statistically different from zero; thus, there **is a linear relationship** between `dist` and `speed`.
+
+The p-value associated with the `dist` coefficient is **1.49e-12**, which is much smaller than α = 0.05. Therefore, we **reject H₀** and support H₁. The data give us evidence to conclude that there is a **statistically significant linear relationship** between stopping distance and speed.
+
+Additionally, the **F-statistic = 89.57** with p-value = **1.49e-12** confirms that the model as a whole is **statistically significant**.
+
+
+
+### 1 d)
+Obtain the Residual Standard Error of the equation you obtain in part 1 c) and answer TWO questions about it:
+
+```{r}
+summary(reg_speed_dist)$sigma
+```
+
+#### 1 d1)
+Interpret its value (What does the value of the Residual Standard Error mean in this specific problem?)
+
+**Answer.** The Residual Standard Error (RSE) is **3.156 mph**. This means that, on average, the actual speeds of the cars **deviate from the speeds predicted by the equation by about 3.156 mph**. In other words, we can expect the predictions of speed based on stopping distance to be **off by around 3.156 mph**.
+
+#### 1 d2)
+What does the value of the Residual Standard Error tell you about the quality of the equation? Is the equation good or not? JUSTIFY your answer.
+
+```{r}
+tibble(
+  RSE = summary(reg_speed_dist)$sigma,
+  mean_speed = mean(cars$speed)
+  ) |>
+  mutate(cv_pct = 100 * RSE / mean_speed)
+```
+
+**Answer:** 
+
+To judge whether the RSE is small or large, we compare it with a typical value of the target variable using the **coefficient of variation (CV = RSE / mean(speed) × 100%)**. The mean speed is **15.4 mph**, so the CV is approximately **20.5%**. In this class, a CV ≤ 20% is considered desirable. Since **20.5% is slightly above the 20% threshold**, the RSE is **not as low as we would like**. Therefore, the equation is **acceptable but not excellent** in terms of prediction quality: it is better than using the sample mean (as shown by R² = 0.6511), but the prediction error is somewhat large relative to the typical speed.
+
+
+### 1 e)
+Use the equation to predict the speed at which the fifth car in the data set was traveling.
+
+```{r}
+cars[5, ]
+```
+
+```{r}
+predict(reg_speed_dist, newdata = cars[5, ])
+```
+
+**Answer:** 
+
+The fifth car in the data set has a stopping distance of **16 ft**. Using the equation, the predicted speed is **10.93 mph**.
+
+#### 1 e1)
+Compute the value of the prediction error for the prediction that you just made
+
+```{r}
+cars$speed[5] - predict(reg_speed_dist, newdata = cars[5, ])
+```
+
+**Answer:** 
+
+The prediction error is **−2.93 mph**. Since the error is defined as (observed − predicted), the **negative sign** indicates that the **actual speed (8 mph) is lower than the predicted speed (10.93 mph)**. The equation **overestimated** the speed of the fifth car by about **2.93 mph**.
+
+### 1 f)
+Use the equation to predict the speed of a new car not included in the cars dataset. The stopping distance of this car was 12 feet.
+
+```{r}
+predict(reg_speed_dist, newdata = data.frame(dist = 12))
+```
+
+**Answer:** 
+
+For a new car with a stopping distance of **12 feet**, the equation predicts a speed of **10.27 mph**.
+
+*95% prediction interval for that individual car:*
+
+```{r}
+predict(reg_speed_dist, newdata = data.frame(dist = 12), interval = "prediction", level = 0.95)
+```
+**Answer:** 
+
+We are **95% confident** that the actual speed of this individual car will be between **3.77 mph and 16.77 mph**. This interval is wide because it is a **prediction interval** for an individual car (not a confidence interval for the mean), so it incorporates both the uncertainty of the model and the natural variability of individual cars (RSE = 3.156 mph).
+
+
+### 1 g)
+Check the validity of assumption number 1. Discuss your results.
+
+**Assumption 1 (Linearity):** The relationship between the predictor (`dist`) and the response (`speed`) is linear. To check this assumption, we plot the residuals against the fitted values (or against the predictor). If the residuals are randomly scattered around zero with no clear pattern, the linearity assumption is satisfied.
+
+```{r}
+plot(reg_speed_dist, which = 1)
+```
+
+*Alternative with ggplot2: residuals against the predictor.*
+
+```{r}
+cars |>
+  mutate(resid = residuals(reg_speed_dist)) |>
+  ggplot(aes(x = dist, y = resid)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey40") +
+  geom_point(color = "steelblue", size = 2) +
+  geom_smooth(method = "loess", se = FALSE, color = "firebrick", span = 1, formula = y ~ x) +
+  labs(
+    title = "Residuals vs. stopping distance",
+    x = "Stopping distance (ft)",
+    y = "Residual (mph)"
+  ) +
+  theme_minimal()
+```
+
+**Interpretation:** Both plots are used to check **assumption 1 (linearity)**. Ideally, the residuals should be randomly scattered around the horizontal line at zero with no clear pattern. However, in this case, the red loess smoother shows a **clear curvature (an inverted U-shape)**. The residuals tend to be positive in the middle (around 25–50 ft) and negative at the extremes (very short and very long stopping distances). 
+
+This parabolic pattern indicates that a straight line is not capturing the relationship perfectly; the data points follow a non-linear trend. Therefore, **assumption 1 (linearity) is NOT satisfied**. A linear equation is not the best option, and a non-linear model (such as a quadratic model) might provide a better fit. *(Note: We can also observe a couple of potential outliers, like points 39 and 23, which are far from the rest of the data).*
+
+### 1 h)
+Check the validity of assumption number 3. Discuss your results.
+
+**Assumption 3 (Normality of the error terms):** The probability distribution of the errors (ε) is Normal. To check this assumption, we use a Q-Q plot and the Shapiro-Wilk test.
+
+```{r}
+plot(reg_speed_dist, which = 2)
+```
+
+*Formal check: Shapiro-Wilk test*
+
+```{r}
+shapiro.test(residuals(reg_speed_dist))
+
+```
+
+**Interpretation:** The Q-Q plot is used to check assumption 3 (Normality). In this plot, if the residuals follow a normal distribution, the points should fall approximately along the straight diagonal line. In this case, the points follow the reference line fairly closely, with only minor deviations at the tails, which suggests the residuals are reasonably normal.
+
+The Shapiro-Wilk test has H₀: the residuals are normally distributed. H₁: the residuals are not normally distributed. The p-value is 0.8696, which is greater than α = 0.05. Therefore, we fail to reject H₀. The data do not provide evidence against normality, so assumption 3 (Normality) appears to be satisfied.
+
+
+
+
+
+---
+
+## Question 2 (40 points)
+
+- You are going to use a modified version of the Hitters dataset (the Hitters_Fixed dataset). You can find this file on Canvas (module 4).
+- This file has been cleaned to remove the rows with missing data. Also, some of the variables have been discarded.
+- The outcome variable to predict is the column called "Salary" (the last column).
+- If you want more info about the variables in the Hitters_Fixed dataset, you can get it using this link:
+https://docs.google.com/document/d/1qKeEoWVnAkrlPDwuq7Uz65ybOzrXpBC2pplRbabcgJ0/edit?usp=sharing
+
+The `Hitters_Fixed` dataset contains 263 observations of major league players. The outcome variable is `Salary` (1987 annual salary on opening day in thousands of dollars).
+
+```{r}
+hitters_df <- read_csv("Hitters_Fixed.csv")
+```
+
+```{r}
+hitters_df |> str()
+```
+
+
+### 2 a)
+Run a regression analysis that uses "Salary" as the outcome and "Hits" and "Years" as predictors. Show all your work.
+Interpret the value of the Residual Standard Error that you obtained.
+
+```{r}
+reg_salary_hits_years <- lm(Salary ~ Hits + Years, data = hitters_df)
+summary(reg_salary_hits_years)
+```
+
+**Answer:** 
+
+The estimated equation is:
+
+> **Predicted Salary = 4.2751 + 0.0087 × (Hits) + 0.0982 × (Years)**
+
+The Residual Standard Error (RSE) is **0.6424**. This means that, on average, the actual salaries of the players **deviate from the salaries predicted by the equation by about 0.6424 thousand dollars (i.e., about $642)**. In other words, we can expect the predictions of Salary based on Hits and Years to be **off by around $642**.
+
+Note: Interpreting the value of RSE means commenting on what the value means. It is not whether the value is low or high and whether the equation is good. It is simply interpreting the meaning of its value.
+
+### 2 b)
+Does the equation that you obtained in part 2 a) allow you to eliminate at least 50% of the variation existing in the values of Salary? Justify.
+
+```{r}
+summary(reg_salary_hits_years)$r.squared
+```
+**Answer:** 
+
+The R-squared value is **0.4821**. This means that the equation explains approximately **48.21%** of the variation in Salary. Since **48.21% < 50%**, the equation does **NOT** allow us to eliminate at least 50% of the variation in Salary. Therefore, the answer is **no**.
+
+
+### 2 c)
+For the equation you obtained in 2 a), assume that assumption 2 regarding the validity of the linear regression analysis is satisfied. Run an analysis to check for the validity of assumptions 3 and 4 (DO NOT check assumption 1). Show all your work AND comment on your findings.
+
+**Assumption 3 (Normality): Q-Q plot and Shapiro-Wilk test**
+
+```{r}
+plot(reg_salary_hits_years, which = 2)
+```
+```{r}
+shapiro.test(residuals(reg_salary_hits_years))
+```
+
+
+**Assumption 4 (Homoscedasticity): Scale-location plot**
+
+```{r}
+plot(reg_salary_hits_years, which = 3)
+```
+
+
+
+**Answer:**
+
+**Assumption 3 (Normality of the error terms):** The probability distribution of the errors is Normal. We check this with the Q-Q plot and the Shapiro-Wilk test.
+
+- The Q-Q plot shows that the points deviate noticeably from the straight diagonal line, especially at the tails, which suggests the residuals are not normally distributed.
+
+- The Shapiro-Wilk test has H₀: the residuals are normally distributed. The p-value is 1.298e-05, which is smaller than α = 0.05. Therefore, we reject H₀. The data provide evidence that the residuals do NOT follow a normal distribution. Thus, assumption 3 is NOT satisfied.
+
+
+**Assumption 4 (Homoscedasticity): **The variability of ε is the same for all values of X. We check this with the scale-location plot. In this plot, the spread of the residuals should be roughly constant across the fitted values. In this case, the residuals show a reasonably constant spread, and we do not observe a clear "funnel" or fan-out shape. Therefore, there is no strong graphical evidence of heteroscedasticity, and assumption 4 appears to be satisfied.
+
+
+### 2 d)
+Add the variable "RBI" as a third predictor to the equation that you obtained in part a. Show all your work.
+
+```{r}
+reg_salary_hits_years_rbi <- lm(Salary ~ Hits + Years + RBI, data = hitters_df)
+
+```
+
+```{r}
+summary(reg_salary_hits_years_rbi)
+
+```
+**Work shown:**
+
+We fit a new multiple linear regression model adding `RBI` as a third predictor. The summary output above shows the coefficients, their p-values, and the fit statistics for this new equation.
+
+
+#### 2 d1)
+Write the equation.
+
+**Answer:**
+
+Based on the coefficients from the summary output, the estimated equation is:
+
+**Predicted Salary = 4.2797 + 0.0074 × (Hits) + 0.0965 × (Years) + 0.0027 × (RBI)**
+
+#### 2 d2)
+Use Adjusted R Squared to decide whether this equation is better than the one you obtained in part 2 a). Justify.
+
+```{r}
+summary(reg_salary_hits_years)$adj.r.squared
+```
+
+```{r}
+summary(reg_salary_hits_years_rbi)$adj.r.squared
+```
+
+**Answer:**
+
+The Adjusted R-squared for the equation with **Hits and Years** (part 2a) is **0.4781**. When we add **RBI** as a third predictor, the Adjusted R-squared becomes **0.4784**.
+
+Although the Adjusted R-squared is very slightly higher (by only 0.0003), we must also consider the p-value for the RBI coefficient, which is **0.286** (greater than α = 0.05). This indicates that **RBI does NOT have a statistically significant contribution** to the model in the presence of Hits and Years.
+
+Therefore, based on Adjusted R-squared and the lack of statistical significance of RBI, **the equation with only Hits and Years (from part 2a) is better**. Adding RBI does not provide a meaningful or statistically significant improvement, and a simpler model is preferred.

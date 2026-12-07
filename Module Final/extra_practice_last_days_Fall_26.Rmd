@@ -1,0 +1,442 @@
+---
+title: "Extra Practice Last Days"
+output: 
+---
+
+
+
+**Question 1**:  
+
+The company you work for as a data analyst wants to know if the process behind packing product X is working as designed. The process is supposed to work as follows:
+
+When an order of product X is made, the packing system selects a container to pack the product and sell it. There are four brands of containers and the system is expected to select among the four brands of containers randomly (i.e., the containers from each brand should have the same chance of being chosen).
+
+You collected data about the containers used to pack 150 products and got the following results: 42 containers belonged to brand 1, 33 containers to brand 2, 35 containers to brand 3, and 40 containers to brand 4.
+
+
+**Is the packing system working as designed?**
+
+State the relevant hypotheses.
+
+
+    SOLUTION:
+    
+    **Set up the hypotheses**
+    
+    Ho: Probability of brand 1= 1/4 , Probability of brand 2 = 1/4, Probability of brand 3 = 1/4, Probability of brand 4 = 1/4.
+    (packing system is working as designed)
+    
+    Ha: At least one brand is chosen with a probability different from 1/4 (packing system is NOT working as designed)
+
+
+
+Do the relevant exploratory analysis.
+
+    EXPLORATORY ANALYSIS
+
+```{r}
+brand_count_containers <- c("Brand 1" = 42, "Brand 2" = 33, "Brand 3" = 35, "Brand 4" = 40 )
+```
+
+    Compute the percentage of containers assigned to each brand.
+
+```{r}
+round ( prop.table(brand_count_containers) * 100, 2)
+```
+    I do NOT see a clear variation in the sample proportions across the four brands. Brands SEEM to have a similar probability of being assigned a container.
+    
+    We will run a chi-squared test to assess whether the differences are statistically significant.
+
+Run the relevant statistical test.
+
+
+
+    STATISTICAL TEST
+
+```{r}
+prob_vector_brands_containers <- c("Prob 1" = 1/4, "Prob 2" = 1/4, "Prob 3" = 1/4, "Prob 4" = 1/4)
+```
+
+```{r}
+chisq.test(brand_count_containers, p = prob_vector_brands_containers)
+```
+
+    Decision: The p-value (0.7024) is greater than alpha (0.05); therefore, we do NOT reject Ho and cannot support Ha.
+    
+    Conclusion: The collected data do NOT give us evidence to conclude that the brands are being assigned with different probabilities. We do NOT have evidence to claim that the system is working improperly.
+
+
+
+
+**For Questions 2 and on, use the Abalone data set (available on Canvas as a csv file)**:  
+
+
+Read the Abalone csv file and create a data frame (abalone_df). Use the same option we always to do so.
+
+
+
+After reading the csv file, explore it:
+
+
+```{r}
+
+abalone_df |> str()
+
+```
+
+
+
+About the data set:
+
+https://archive.ics.uci.edu/dataset/1/abalone
+
+
+
+**Question 2**:  
+
+**Run the appropriate statistical test** to check if there is a significant difference in the average number of rings (i.e., the age) across the sex options (three options: male, female, and infant)
+
+```{r}
+
+abalone_df |> count (Sex)
+
+```
+
+
+
+State the relevant hypotheses.
+
+SOLUTION:
+
+```{r}
+library (tidyverse)
+```
+
+    Hypotheses relevant to this ANOVA example:
+    
+    Ho: μ_male= μ_female = μ_infant (The average number of rings is the same for all sexes (sex is NOT related to the number of rings))
+    
+    Ha: At least two sexes have a different average number of rings (sex is related to the number of rings)
+
+
+
+Do the relevant exploratory analysis.
+
+    Exploratory analysis:
+
+```{r}
+abalone_df |> group_by(Sex) |> summarise(mean_rings= round (mean(Rings), 1), median_rings = round (median(Rings), 1), sd_rings = round (sd (Rings), 1) ) |> arrange (desc(mean_rings))
+```
+
+```{r}
+abalone_df |> ggplot(aes(x = Sex, y = Rings)) + geom_boxplot() + labs(x = "Sex", y = "Rings")
+```
+
+
+
+Run the relevant statistical test.
+
+
+    Run the ANOVA test in R and conclude.
+
+
+```{r}
+# To run ANOVA, we can use the aov() function
+
+anova_sex_rings <- aov( abalone_df$Rings ~ abalone_df$Sex )
+
+summary(anova_sex_rings)
+```
+
+    Decision: The PV is <2e-16, which is less than alpha (0.05); therefore, the data is giving us evidence to reject Ho and support Ha.
+    
+    Conclusion: The difference between at least two of the sample means that we obtained earlier is statistically significant. So, we have evidence to conclude that at least sexes have different mean number of rings (different mean age).
+
+
+```{r}
+TukeyHSD(anova_sex_rings)
+```
+
+
+
+
+
+
+
+**Question 3**:  
+
+Run a linear regression to predict Rings using all the available predictors.
+
+a) Write down the equation including ONLY those predictors with significant partial t-tests. Round coefficients to two decimal places.
+
+    SOLUTION:
+
+```{r}
+reg_out_all_abalone = lm (Rings ~ . , data= abalone_df)
+
+summary(reg_out_all_abalone)
+```
+
+    Predicted Rings = 3.89 - 0.82 * (SexI) + 11.08 * (Diameter) + 10.76 * (Height) + 8.98 * (Whole w) - 19.79 * (Shucked w) - 10.58 * (Viscera w) + 8.74 * (Shell w).
+
+Create a modified data frame that incudes a SexI column. Then, use this data frame to run the regression analysis.
+
+```{r}
+abalone_modified <- abalone_df
+abalone_modified$SexI <- as.integer(abalone_modified$Sex == "I")
+```
+
+
+```{r}
+abalone_modified |> str()
+```
+
+
+
+b) Do you think an equation with fewer predictors could give us better prediction performance than the equation from 2 a)?
+
+c) Evaluate the prediction quality of the equation from 2 a).
+
+
+```{r}
+summary ( lm(Rings ~ SexI + Diameter + Height + Whole.weight + Shucked.weight + Viscera.weight + Shell.weight, data = abalone_modified) )
+```
+
+```{r}
+(2.194/mean(abalone_df$Rings))*100
+```
+
+
+
+
+**Question 4**:
+
+Fit a linear model and a quadratic model to predict Rings using shucked weight. Run the following code cells to fit each model:
+
+
+```{r}
+linear_shucked_weight <- lm(Rings ~ Shucked.weight, data = abalone_df)
+```
+
+```{r}
+quadratic_shucked_weight <- lm(Rings ~ Shucked.weight + I(Shucked.weight^2), data = abalone_df)
+```
+
+
+Compare the two models:
+
+a) Plot the residuals versus the fitted values for each model. Describe any patterns or curvature. Which model has a more satisfactory residual plot? Explain.
+
+b) Obtain the residual standard error (RSE) for each model and use it to compare them.
+
+
+
+```{r}
+plot (linear_shucked_weight, which = 1)
+```
+
+```{r}
+plot (quadratic_shucked_weight, which = 1)
+```
+
+```{r}
+summary(linear_shucked_weight)$sigma
+```
+```{r}
+summary (quadratic_shucked_weight)$sigma
+```
+
+
+
+**Question 5**:
+
+Read the Arthritis data from the vcd package.
+
+```{r}
+library(dplyr)
+
+```
+
+
+
+```{r}
+install.packages("vcd")
+```
+
+
+```{r}
+library(vcd)
+```
+
+
+
+```{r}
+arthritis_df <- Arthritis
+```
+
+```{r}
+arthritis_df |> str()
+```
+
+
+**Do the data provide evidence that treatment group (the Treatment column) and level of improvement (the Improved column) are associated?**
+
+State the relevant hypotheses.
+
+Do the relevant exploratory analysis.
+
+Run the relevant statistical test.
+
+
+
+SOLUTION:
+
+```{r}
+arthritis_df |> count (Treatment)
+```
+
+```{r}
+arthritis_df |> count (Improved)
+```
+
+
+
+
+
+
+
+State the relevant hypotheses.
+
+    
+    Ho: Treatment and level of improvement are independent (there is NO association between them).
+    
+    Ha: Treatment and level of improvement are NOT independent (there is an association between them).
+
+
+
+
+Do the relevant exploratory analysis.
+
+
+```{r}
+arthritis_df |> count (Treatment, Improved)
+```
+
+```{r}
+# Create count table
+treatment_improvement_table <- table(arthritis_df$Treatment, arthritis_df$Improved)
+```
+
+
+```{r}
+treatment_improvement_table
+```
+
+```{r}
+round (prop.table(treatment_improvement_table, margin = 1) * 100, 2)
+```
+
+
+
+
+Run the relevant statistical test.
+
+
+```{r}
+chisq.test(treatment_improvement_table)
+```
+
+
+
+```{r}
+chisq.test(treatment_improvement_table)$residuals
+```
+
+
+
+```{r}
+chisq.test(treatment_improvement_table)$residuals
+```
+
+
+
+**Question 6**:
+
+Let's use the coagulation data from the faraway package.
+
+```{r}
+library(ggplot2)
+```
+
+
+
+```{r}
+install.packages("faraway")
+```
+
+
+```{r}
+library(faraway)
+```
+
+
+```{r}
+coagulation_df <- coagulation
+```
+
+```{r}
+coagulation_df |> str()
+```
+
+
+
+**Do the data provide evidence that the population mean blood coagulation time differs among the four diets?**
+
+
+State the relevant hypotheses.
+
+Do the relevant exploratory analysis.
+
+Run the relevant statistical test.
+
+
+
+Solution:
+
+```{r}
+coagulation_df |> distinct(diet)
+```
+
+
+Ho: M a = M b = M c = M d (the diet is not related to the blood coagulation time)
+
+Ha: At least two means are different (the diet is not related to the blood coagulation time)
+
+
+
+
+```{r}
+coagulation_df |> group_by(diet) |> summarise( mean_coag = mean(coag), sd_coag=sd(coag)) |> arrange (desc(mean_coag))
+```
+
+```{r}
+coagulation_df |> ggplot(aes(x = diet, y = coag)) + geom_boxplot() + labs(x = "Diet", y = "Coagulation time")
+```
+
+
+```{r}
+anova_coagulation <- aov(coag ~ diet, data = coagulation_df)
+
+summary(anova_coagulation)
+```
+```{r}
+coagulation_df |> group_by(diet) |> summarise( mean_time = mean(coag) ) |> arrange (desc(mean_time))
+```
+
+
+
+```{r}
+TukeyHSD(anova_coagulation)
+```
+
+
