@@ -736,16 +736,19 @@ summary(reg_all)
 *Regression Equation*
 
     The regression equation including only the predictors with significant partial t-tests is:
-    
-        ̂mpg = -14.54 - 0.006795(weight) + 0.7534(year)
+
+$$    
+̂mpg = -14.54 - 0.006795(weight) + 0.7534(year)
+$$
     
 *Conclusion*
 
     Based on the results of the partial t-tests, weight and year are the only statistically significant predictors in the model. Therefore, the regression equation including only the predictors with significant partial t-tests is:
 
 
-
-        mpĝ = -14.54 − 0.006795(weight) + 0.7534(year)
+$$
+mpĝ = -14.54 − 0.006795(weight) + 0.7534(year)
+$$
     
     Each coefficient represents the expected change in mpg associated with a one-unit increase in the predictor while holding the other predictor constant.
 
